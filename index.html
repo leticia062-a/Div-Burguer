@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.tailwindcss.com"></script>
+<title>Dev Burguer Premium</title>
+</head>
+
+<body class="bg-[#0f0f0f] text-white">
+
+<header class="w-full h-[450px] bg-gradient-to-b from-black to-zinc-900 flex flex-col justify-center items-center text-center px-4">
+  <h1 class="text-5xl font-extrabold">
+    Dev <span class="text-orange-500">Burguer</span>
+  </h1>
+  <p class="text-gray-400 mt-2 text-lg">
+    A melhor hamburgueria dev da cidade 🚀
+  </p>
+</header>
+
+<section class="mt-16">
+  <h2 class="text-4xl font-bold text-center mb-10">
+    🍔 <span class="text-orange-500">Hambúrgueres</span>
+  </h2>
+  <div id="burgers" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mx-auto max-w-6xl px-4"></div>
+</section>
+
+<section class="mt-20 mb-32">
+  <h2 class="text-4xl font-bold text-center mb-10">
+    🥤 <span class="text-orange-500">Bebidas</span>
+  </h2>
+  <div id="drinks" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mx-auto max-w-6xl px-4"></div>
+</section>
+
+<footer class="fixed bottom-0 w-full bg-black border-t border-orange-500 py-4 flex justify-center">
+  <button onclick="openCart()" class="bg-orange-500 hover:bg-orange-600 text-black font-bold px-8 py-3 rounded-full">
+    🛒 (<span id="cart-count">0</span>) Ver Carrinho
+  </button>
+</footer>
+
+<div id="cartModal" class="hidden fixed inset-0 bg-black/70 flex justify-center items-center">
+  <div class="bg-[#1c1c1c] w-[95%] max-w-md p-6 rounded-2xl max-h-[90vh] overflow-y-auto">
+    <h3 class="text-2xl font-bold mb-4">Seu Pedido</h3>
+
+    <div id="cart-items" class="space-y-2"></div>
+    <p class="mt-4 font-bold">Total: R$ <span id="cart-total">0</span></p>
+
+    <div class="mt-4">
+      <label class="block mb-1">Tipo de Pedido:</label>
+      <select id="orderType" onchange="toggleAddress()" class="w-full p-2 rounded bg-zinc-800">
+        <option value="Retirada">Retirada no Local</option>
+        <option value="Entrega">Entrega</option>
+      </select>
+    </div>
+
+    <div id="addressField" class="mt-4 hidden">
+      <label class="block mb-1">Endereço:</label>
+      <input type="text" id="address" placeholder="Digite seu endereço"
+        class="w-full p-2 rounded bg-zinc-800">
+    </div>
+
+    <div class="mt-4">
+      <label class="block mb-1">Forma de Pagamento:</label>
+      <select id="payment" class="w-full p-2 rounded bg-zinc-800">
+        <option value="Pix">Pix</option>
+        <option value="Cartão">Cartão</option>
+        <option value="Dinheiro">Dinheiro</option>
+      </select>
+    </div>
+
+    <p class="mt-4 text-sm text-gray-400">
+      ⏱️ Tempo estimado: 20 a 30 minutos
+    </p>
+
+    <button onclick="checkout()" class="w-full mt-4 bg-green-500 hover:bg-green-600 py-2 rounded-lg font-bold">
+      Confirmar Pedido
+    </button>
+
+    <button onclick="closeCart()" class="w-full mt-2 bg-red-500 hover:bg-red-600 py-2 rounded-lg font-bold">
+      Fechar
+    </button>
+  </div>
+</div>
+
+<script>
+
+const burgers = [
+  { name: "Hamburguer Smash", description: "Pão brioche, smash 120g, cheddar e molho especial.", price: 18.90, img: "https://images.unsplash.com/photo-1550547660-d9450f859349?q=80&w=600" },
+  { name: "Hamburguer Duplo", description: "Dois hambúrgueres, cheddar duplo e bacon crocante.", price: 32.90, img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=600" },
+  { name: "Hamburguer Salad", description: "Hambúrguer 180g, alface, tomate e maionese especial.", price: 35.90, img: "https://images.unsplash.com/photo-1553979459-d2229ba7433b?q=80&w=600" },
+  { name: "Hamburguer da Casa", description: "Blend 200g, queijo prato, bacon e onion rings.", price: 37.50, img: "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?q=80&w=600" },
+  { name: "Hamburguer Premium", description: "Blend 220g, queijo suíço, rúcula e molho premium.", price: 42.90, img: "https://img.freepik.com/fotos-premium/grande-hamburguer-sanduiche-com-carne-de-vaca-tomate-queijo-de-manjericao-e-rucula_926199-2301738.jpg" },
+  { name: "Bacon Supreme", description: "180g, cheddar duplo e muito bacon crocante.", price: 39.90, img: "https://images.unsplash.com/photo-1550317138-10000687a72b?q=80&w=600" }
+];
+
+const drinks = [
+  { name: "Coca-Cola Lata", description: "350ml gelada.", price: 6.00, img: "https://images.tcdn.com.br/img/img_prod/858764/refrigerante_coca_cola_lata_350ml_c_12_359_1_20201021152315.jpg" },
+  { name: "Guaraná Lata", description: "350ml bem gelado.", price: 6.00, img: "https://ibassets.com.br/ib.item.image.large/l-1fca90bb8cbf4e8c951dcd10a0de2ff2.jpeg" }
+];
+
+let cart = [];
+
+function createCard(product, containerId){
+  const container = document.getElementById(containerId);
+  container.innerHTML += `
+    <div class="bg-[#1c1c1c] rounded-2xl p-4 hover:scale-105 duration-300">
+      <img src="${product.img}" class="w-full h-40 object-cover rounded-xl mb-4"/>
+      <h3 class="text-xl font-bold">${product.name}</h3>
+      <p class="text-gray-400 text-sm mt-2">${product.description}</p>
+      <div class="flex justify-between items-center mt-4">
+        <span class="text-orange-500 font-bold">R$ ${product.price.toFixed(2)}</span>
+        <button onclick="addToCart('${product.name}', ${product.price})"
+          class="bg-orange-500 text-black px-4 py-2 rounded-lg font-bold">
+          + Carrinho
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+burgers.forEach(item => createCard(item, "burgers"));
+drinks.forEach(item => createCard(item, "drinks"));
+
+function addToCart(name, price){
+  cart.push({name, price});
+  updateCart();
+}
+
+function updateCart(){
+  document.getElementById("cart-count").innerText = cart.length;
+  const itemsContainer = document.getElementById("cart-items");
+  itemsContainer.innerHTML = "";
+  let total = 0;
+
+  cart.forEach(item => {
+    total += item.price;
+    itemsContainer.innerHTML += `<p>${item.name} - R$ ${item.price.toFixed(2)}</p>`;
+  });
+
+  document.getElementById("cart-total").innerText = total.toFixed(2);
+}
+
+function openCart(){
+  document.getElementById("cartModal").classList.remove("hidden");
+}
+
+function closeCart(){
+  document.getElementById("cartModal").classList.add("hidden");
+}
+
+function toggleAddress(){
+  const type = document.getElementById("orderType").value;
+  const addressField = document.getElementById("addressField");
+  type === "Entrega"
+    ? addressField.classList.remove("hidden")
+    : addressField.classList.add("hidden");
+}
+
+function checkout(){
+  if(cart.length === 0){
+    alert("Adicione itens ao carrinho!");
+    return;
+  }
+
+  const type = document.getElementById("orderType").value;
+  const payment = document.getElementById("payment").value;
+  const address = document.getElementById("address").value;
+
+  if(type === "Entrega" && address.trim() === ""){
+    alert("Digite o endereço para entrega!");
+    return;
+  }
+
+  let message = "🍔 *Novo Pedido - Dev Burguer*%0A%0A";
+  let total = 0;
+
+  cart.forEach(item => {
+    message += `• ${item.name} - R$ ${item.price.toFixed(2)}%0A`;
+    total += item.price;
+  });
+
+  message += `%0A💰 *Total:* R$ ${total.toFixed(2)}%0A`;
+  message += `📦 *Tipo:* ${type}%0A`;
+  message += `💳 *Pagamento:* ${payment}%0A`;
+
+  if(type === "Entrega"){
+    message += `📍 *Endereço:* ${address}%0A`;
+  }
+
+  message += `%0A⏱️ Tempo estimado: 20 a 30 minutos`;
+
+  const phone = "559999999999"; // 🔥 COLOQUE SEU NÚMERO AQUI
+
+  window.open(`https://wa.me/${phone}?text=${message}`, "_blank");
+
+  alert("✅ Pedido enviado para o WhatsApp do estabelecimento!");
+
+  cart = [];
+  updateCart();
+  closeCart();
+  document.getElementById("address").value = "";
+  document.getElementById("orderType").value = "Retirada";
+  document.getElementById("payment").value = "Pix";
+}
+
+</script>
+
+</body>
+</html>
